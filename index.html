@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>TAX INVOICE — KASR AL FAIROZ SPC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --invoice-red: #d90404;
+      --invoice-ink: #111111;
+      --invoice-border: #111111;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: var(--invoice-ink);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-invoice {
+      font-family: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+    }
+
+    .bilingual-mixed {
+      unicode-bidi: plaintext;
+    }
+
+    /* Invoice sheet styling matching uploaded Oman VAT template */
+    .invoice-sheet {
+      width: 100%;
+      max-width: 210mm;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #000000;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+      border-radius: 6px;
+    }
+
+    @media (min-width: 768px) {
+      .invoice-sheet {
+        padding: 28px 34px;
+      }
+    }
+
+    .invoice-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000;
+      table-layout: fixed;
+    }
+
+    .invoice-table th,
+    .invoice-table td {
+      border: 1.25px solid #000;
+      padding: 6px 6px;
+      vertical-align: top;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .invoice-table th {
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.25;
+      background: #fff;
+    }
+
+    /* Clean inline editable inputs in edit mode */
+    .inv-input {
+      width: 100%;
+      background: rgba(254, 249, 195, 0.45);
+      border: 1px dashed #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 6px;
+      color: #000;
+      font-size: inherit;
+      font-weight: inherit;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .inv-input:focus {
+      outline: none;
+      background: #fef08a;
+      border-color: #0f172a;
+    }
+
+    .preview-mode .inv-input,
+    .preview-mode .edit-only {
+      display: none !important;
+    }
+
+    .edit-mode .preview-only {
+      display: none !important;
+    }
+
+    .due-banner {
+      background-color: var(--invoice-red);
+      color: #ffffff;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 1.05rem;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Signature canvas */
+    .sig-canvas {
+      touch-action: none;
+      width: 100%;
+      height: 180px;
+      border: 1.5px solid #334155;
+      border-radius: 8px;
+      background: #fff;
+      display: block;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+
+      .no-print,
+      .edit-only,
+      #toast,
+      .modal-backdrop {
+        display: none !important;
+      }
+
+      .preview-only {
+        display: inline !important;
+      }
+
+      .invoice-sheet {
+        max-width: 100% !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 4px 6px !important;
+        margin: 0 !important;
+      }
+
+      .inv-input {
+        display: none !important;
+      }
+
+      .due-banner {
+        background-color: #d90404 !important;
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .invoice-table th,
+      .invoice-table td {
+        padding: 5px 6px !important;
+        font-size: 12px !important;
+      }
+    }
+  </style>
+</head>
+<body class="edit-mode pb-28 md:pb-10">
+
+  <!-- Top Mobile-First Controls Bar -->
+  <header class="no-print sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-700 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-600 font-bold text-sm">OM</span>
+        <div class="truncate">
+          <p class="text-sm font-bold leading-tight truncate">KASR AL FAIROZ Invoice</p>
+          <p class="text-[11px] text-slate-300 truncate">OMR (3 decimals) • LocalStorage</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="toggleModeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm hover:bg-amber-300 active:scale-95 transition">
+          Preview Mode
+        </button>
+        <button id="printBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold text-xs sm:text-sm hover:bg-emerald-400 active:scale-95 transition">
+          PDF / Print
+        </button>
+        <button id="whatsappBtn" type="button" class="px-3 py-1.5 rounded-lg bg-green-600 text-white font-semibold text-xs sm:text-sm hover:bg-green-500 active:scale-95 transition">
+          WhatsApp
+        </button>
+        <button id="drawerToggleBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white font-semibold text-xs sm:text-sm hover:bg-slate-600 active:scale-95 transition">
+          Actions & History
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Action Bar (Desktop / Tablet) -->
+  <section class="no-print max-w-5xl mx-auto px-3 pt-4 pb-2">
+    <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="addRowBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-medium hover:bg-slate-800 active:scale-95 transition">
+          + Add Item Row
+        </button>
+        <button id="autoRefBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-900 border border-slate-300 text-xs sm:text-sm font-medium hover:bg-slate-200 active:scale-95 transition">
+          Auto Ref No (+1)
+        </button>
+        <button id="applyVatAllBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-900 border border-slate-300 text-xs sm:text-sm font-medium hover:bg-slate-200 active:scale-95 transition">
+          Toggle 5% VAT All Rows
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="saveHistoryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs sm:text-sm font-medium hover:bg-blue-500 active:scale-95 transition">
+          Save Invoice
+        </button>
+        <button id="openHistoryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-900 border border-slate-300 text-xs sm:text-sm font-medium hover:bg-slate-200 active:scale-95 transition">
+          Saved (<span id="savedCount">0</span>)
+        </button>
+        <button id="exportJsonBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-900 border border-slate-300 text-xs sm:text-sm font-medium hover:bg-slate-200 active:scale-95 transition">
+          JSON Backup
+        </button>
+        <button id="resetSampleBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-medium hover:bg-rose-100 active:scale-95 transition">
+          Reset Sample
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Tax Invoice Sheet -->
+  <main class="px-2 sm:px-4 py-2">
+    <article id="invoiceSheet" class="invoice-sheet">
+      <!-- Header Block -->
+      <header class="text-center mb-3">
+        <div class="relative flex flex-col sm:block items-center justify-center">
+          <h1 class="font-serif-invoice text-2xl sm:text-4xl font-bold tracking-wide text-black underline decoration-2 underline-offset-4">
+            TAX INVOICE
+          </h1>
+          <div class="mt-2 sm:mt-0 sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 text-xs sm:text-sm font-bold text-black flex items-center gap-1">
+            <span>DATE:</span>
+            <span class="preview-only" id="dateDisplay">21/12/2026</span>
+            <input id="dateInput" type="text" class="inv-input !w-28 text-center font-bold" placeholder="DD/MM/YYYY" />
+          </div>
+        </div>
+
+        <h2 class="font-serif-invoice text-xl sm:text-3xl font-bold tracking-tight text-black mt-3">
+          KASR AL FAIROZ SPC
+        </h2>
+        <p class="font-serif-invoice text-base sm:text-xl font-bold text-black mt-0.5">
+          Frozen Food Wholesale &amp; Retail
+        </p>
+        <p class="font-serif-invoice text-lg sm:text-2xl font-bold text-black mt-0.5">
+          VATIN: <span class="preview-only" id="companyVatinDisplay">OM1100574574</span>
+          <input id="companyVatinInput" type="text" class="inv-input !w-44 inline-block text-center font-bold" />
+        </p>
+      </header>
+
+      <!-- Party & Meta Grid -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm sm:text-[15px] leading-snug mb-3">
+        <!-- Left: Customer Details -->
+        <div class="space-y-1">
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-bold shrink-0">Customer Name:</span>
+            <span class="preview-only font-bold bilingual-mixed" id="customerNameDisplay"></span>
+            <input id="customerNameInput" type="text" class="inv-input font-bold" />
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-bold shrink-0">Tax Number :</span>
+            <span class="preview-only font-bold bilingual-mixed" id="taxNumberDisplay"></span>
+            <input id="taxNumberInput" type="text" class="inv-input font-bold" />
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-bold shrink-0">Address : <span class="font-semibold">العنوان</span></span>
+            <span class="preview-only bilingual-mixed" id="addressDisplay"></span>
+            <input id="addressInput" type="text" class="inv-input" placeholder="Enter address / العنوان" />
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-bold shrink-0">Customer Vat:</span>
+            <span class="preview-only bilingual-mixed" id="customerVatDisplay"></span>
+            <input id="customerVatInput" type="text" class="inv-input" placeholder="Optional" />
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-bold shrink-0">CR No :</span>
+            <span class="preview-only bilingual-mixed" id="crNoDisplay"></span>
+            <input id="crNoInput" type="text" class="inv-input" placeholder="Optional" />
+          </div>
+        </div>
+
+        <!-- Right: Contact & Ref -->
+        <div class="space-y-1 md:text-right">
+          <div class="flex md:justify-end items-baseline gap-1.5 flex-wrap">
+            <span class="font-bold">EMAIL :</span>
+            <span class="preview-only font-semibold" id="email1Display"></span>
+            <input id="email1Input" type="text" class="inv-input !w-52 md:text-right font-semibold" />
+          </div>
+          <div class="flex md:justify-end items-baseline gap-1.5 flex-wrap">
+            <span class="preview-only font-semibold" id="email2Display"></span>
+            <input id="email2Input" type="text" class="inv-input !w-56 md:text-right font-semibold" />
+          </div>
+          <div class="flex md:justify-end items-baseline gap-1.5 flex-wrap">
+            <span class="font-bold">MOB:</span>
+            <span class="preview-only font-bold" id="mobDisplay"></span>
+            <input id="mobInput" type="text" class="inv-input !w-44 md:text-right font-bold" />
+          </div>
+          <div class="flex md:justify-end items-baseline gap-1.5 flex-wrap">
+            <span class="font-bold">Ref No:</span>
+            <span class="preview-only font-bold" id="refNoDisplay"></span>
+            <input id="refNoInput" type="text" class="inv-input !w-32 md:text-right font-bold" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Items Table -->
+      <div class="overflow-x-auto">
+        <table class="invoice-table text-xs sm:text-sm">
+          <thead>
+            <tr>
+              <th style="width: 8%;">S/<br/>No<br/><span class="font-normal">م</span></th>
+              <th style="width: 38%;">Description<br/><span class="font-semibold">التفاصيل</span></th>
+              <th style="width: 11%;">Qty<br/><span class="font-semibold">الكمية</span></th>
+              <th style="width: 12%;">Rate<br/><span class="font-semibold">السعر</span></th>
+              <th style="width: 15%;">VAT 5%<br/><span class="text-[11px] font-semibold">ضريبة القيمة المضافة 5%</span></th>
+              <th style="width: 16%;">AMOUNT<br/><span class="font-semibold">المبلغ</span></th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+          <tfoot>
+            <tr class="font-bold text-sm sm:text-base">
+              <td colspan="2" class="edit-only text-left text-xs text-slate-600">
+                <button type="button" id="inlineAddRowBtn" class="px-2 py-0.5 rounded bg-slate-100 border border-slate-400 text-slate-900 hover:bg-slate-200">+ Row</button>
+              </td>
+              <td colspan="2" class="preview-only"></td>
+              <td class="text-center" id="sumQty">20.00</td>
+              <td></td>
+              <td class="text-right tabular-nums" id="sumVat">0.000</td>
+              <td class="text-right tabular-nums" id="sumAmount">930.000</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Summary Block -->
+      <section class="mt-4 flex flex-col items-end">
+        <div class="w-full sm:w-80 space-y-1 text-sm sm:text-base font-bold">
+          <div class="flex justify-between items-center gap-3">
+            <span>Gross Amount:</span>
+            <span class="tabular-nums" id="grossAmountDisplay">930.000</span>
+          </div>
+          <div class="flex justify-between items-center gap-3">
+            <span>Vat 5%:</span>
+            <span class="tabular-nums" id="vatSummaryDisplay">0.000</span>
+          </div>
+          <div class="flex justify-between items-center gap-3">
+            <span class="flex items-center gap-1">Discount <span class="font-semibold">خصم</span></span>
+            <span class="preview-only tabular-nums" id="discountDisplay">0.000</span>
+            <input id="discountInput" type="number" step="0.001" min="0" class="inv-input !w-28 text-right tabular-nums font-bold" />
+          </div>
+          <div class="flex justify-between items-center gap-3">
+            <span class="flex items-center gap-1"><span class="font-semibold">الإجمالي</span> Total</span>
+            <span class="tabular-nums" id="totalDisplay">930.000</span>
+          </div>
+          <div class="flex justify-between items-center gap-3">
+            <span class="flex items-center gap-1"><span class="font-semibold">مدفوع</span> Paid</span>
+            <span class="preview-only tabular-nums" id="paidDisplay">0.000</span>
+            <input id="paidInput" type="number" step="0.001" min="0" class="inv-input !w-28 text-right tabular-nums font-bold" />
+          </div>
+          <div class="flex justify-between items-center gap-3">
+            <span class="flex items-center gap-1"><span class="font-semibold">المتبقي</span> Balance</span>
+            <span class="tabular-nums" id="balanceDisplay">930.000</span>
+          </div>
+        </div>
+
+        <div class="mt-3 w-full sm:w-auto flex justify-end">
+          <div class="due-banner">
+            <span class="tabular-nums" id="totalDueDisplay">930.000</span>
+            <span>|</span>
+            <span>المبلغ المستحق Total Due</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signatures -->
+      <section class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <p class="font-bold text-sm sm:text-base">Customer Signature:</p>
+            <div class="edit-only flex gap-1">
+              <button type="button" onclick="openSignatureModal('customer')" class="px-2 py-0.5 text-xs rounded bg-slate-200 hover:bg-slate-300 font-medium">Sign</button>
+              <button type="button" onclick="clearSignature('customer')" class="px-2 py-0.5 text-xs rounded bg-rose-100 text-rose-700 hover:bg-rose-200 font-medium">Clear</button>
+            </div>
+          </div>
+          <div class="h-16 border-b border-transparent flex items-center">
+            <img id="customerSigImg" alt="Customer Signature" class="max-h-16 max-w-full object-contain hidden" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1 sm:justify-end">
+            <p class="font-bold text-sm sm:text-base">Manager's Signature:</p>
+            <div class="edit-only flex gap-1">
+              <button type="button" onclick="openSignatureModal('manager')" class="px-2 py-0.5 text-xs rounded bg-slate-200 hover:bg-slate-300 font-medium">Sign</button>
+              <button type="button" onclick="clearSignature('manager')" class="px-2 py-0.5 text-xs rounded bg-rose-100 text-rose-700 hover:bg-rose-200 font-medium">Clear</button>
+            </div>
+          </div>
+          <div class="h-16 border-b border-transparent flex items-center sm:justify-end">
+            <img id="managerSigImg" alt="Manager Signature" class="max-h-16 max-w-full object-contain hidden" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="mt-6 pt-3 border-t-2 border-black text-center space-y-2">
+        <p class="text-xs sm:text-sm font-medium text-black">
+          PO BOX: 1107, PC:411 Muttrah, Darsait, Opp. Ministry of Health sultan of Oman
+        </p>
+        <p class="font-serif-invoice text-base sm:text-xl font-bold text-black">
+          *****Thank You Visit Again*****
+        </p>
+      </footer>
+    </article>
+  </main>
+
+  <!-- Mobile Bottom Sticky Bar -->
+  <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-2 flex items-center justify-around gap-1">
+    <button id="mobAddBtn" type="button" class="flex-1 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">+ Item</button>
+    <button id="mobSaveBtn" type="button" class="flex-1 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">Save</button>
+    <button id="mobWaBtn" type="button" class="flex-1 py-2 rounded-lg bg-green-600 text-white text-xs font-semibold">WhatsApp</button>
+    <button id="mobPrintBtn" type="button" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Print</button>
+  </nav>
+
+  <!-- Slide-Over Drawer for Actions & Saved Invoices -->
+  <div id="drawerBackdrop" class="modal-backdrop fixed inset-0 z-50 bg-black/50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-base text-slate-900">Saved Invoices &amp; Backup</h3>
+        <button id="closeDrawerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800 text-sm font-semibold">Close</button>
+      </div>
+      <div id="historyList" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="p-3 border-t bg-slate-50 flex flex-wrap gap-2 justify-between">
+        <label class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-900 text-xs font-semibold cursor-pointer hover:bg-slate-300">
+          Import JSON
+          <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button id="clearAllHistoryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-xs font-semibold hover:bg-rose-200">
+          Clear All History
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signature Pad Modal -->
+  <div id="sigModal" class="modal-backdrop fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="sigModalTitle" class="font-bold text-base text-slate-900">Draw Signature</h3>
+        <button id="closeSigModalBtn" type="button" class="text-sm font-semibold text-slate-500 hover:text-slate-900">✕</button>
+      </div>
+      <canvas id="sigCanvas" class="sig-canvas"></canvas>
+      <div class="flex items-center justify-between gap-2">
+        <button id="clearSigCanvasBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-800 text-sm font-semibold">Clear Pad</button>
+        <div class="flex gap-2">
+          <button id="cancelSigBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-200 text-slate-800 text-sm font-semibold">Cancel</button>
+          <button id="saveSigBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">Apply Signature</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY_CURRENT = 'kasr_fairoz_invoice_current_v1';
+    const STORAGE_KEY_HISTORY = 'kasr_fairoz_invoice_history_v1';
+
+    const DEFAULT_INVOICE = {
+      date: '21/12/2026',
+      companyVatin: 'OM1100574574',
+      customerName: 'STARS FOODS LLC',
+      taxNumber: 'OM1100444155',
+      address: '',
+      customerVat: '',
+      crNo: '',
+      email1: 'sales@kasralfairozspc.com',
+      email2: 'accounts@kasralfairozspc.com',
+      mob: '+968 76999602',
+      refNo: '16370',
+      items: [
+        {
+          id: 1,
+          description: 'Striploin Mutton 20 Kg (Al Tamam)',
+          qty: 20.00,
+          rate: 46.500,
+          vatEnabled: false
+        }
+      ],
+      discount: 0.000,
+      paid: 0.000,
+      customerSignature: '',
+      managerSignature: ''
+    };
+
+    let state = loadInitialState();
+    let activeSigRole = null;
+    let isDrawing = false;
+    let lastPt = null;
+
+    function loadInitialState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_CURRENT);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            ...DEFAULT_INVOICE,
+            ...parsed,
+            items: Array.isArray(parsed.items) && parsed.items.length ? parsed.items : DEFAULT_INVOICE.items
+          };
+        }
+      } catch (err) {
+        console.warn('Failed to load saved invoice:', err);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_INVOICE));
+    }
+
+    function saveCurrentState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Failed to persist invoice:', err);
+      }
+    }
+
+    function formatOMR(val) {
+      const n = Number(val);
+      return (Number.isFinite(n) ? n : 0).toFixed(3);
+    }
+
+    function formatQty(val) {
+      const n = Number(val);
+      return (Number.isFinite(n) ? n : 0).toFixed(2);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function bindStaticInputs() {
+      const map = [
+        ['dateInput', 'dateDisplay', 'date'],
+        ['companyVatinInput', 'companyVatinDisplay', 'companyVatin'],
+        ['customerNameInput', 'customerNameDisplay', 'customerName'],
+        ['taxNumberInput', 'taxNumberDisplay', 'taxNumber'],
+        ['addressInput', 'addressDisplay', 'address'],
+        ['customerVatInput', 'customerVatDisplay', 'customerVat'],
+        ['crNoInput', 'crNoDisplay', 'crNo'],
+        ['email1Input', 'email1Display', 'email1'],
+        ['email2Input', 'email2Display', 'email2'],
+        ['mobInput', 'mobDisplay', 'mob'],
+        ['refNoInput', 'refNoDisplay', 'refNo']
+      ];
+
+      map.forEach(([inputId, displayId, key]) => {
+        const input = document.getElementById(inputId);
+        const display = document.getElementById(displayId);
+        input.value = state[key] || '';
+        display.textContent = state[key] || '';
+
+        input.addEventListener('input', (e) => {
+          state[key] = e.target.value;
+          display.textContent = e.target.value;
+          saveCurrentState();
+        });
+      });
+
+      const discountInput = document.getElementById('discountInput');
+      const paidInput = document.getElementById('paidInput');
+      discountInput.value = formatOMR(state.discount);
+      paidInput.value = formatOMR(state.paid);
+
+      discountInput.addEventListener('input', (e) => {
+        state.discount = parseFloat(e.target.value) || 0;
+        saveCurrentState();
+        recalculate();
+      });
+
+      paidInput.addEventListener('input', (e) => {
+        state.paid = parseFloat(e.target.value) || 0;
+        saveCurrentState();
+        recalculate();
+      });
+
+      renderSignatures();
+    }
+
+    function renderSignatures() {
+      const custImg = document.getElementById('customerSigImg');
+      const mgrImg = document.getElementById('managerSigImg');
+
+      if (state.customerSignature) {
+        custImg.src = state.customerSignature;
+        custImg.classList.remove('hidden');
+      } else {
+        custImg.removeAttribute('src');
+        custImg.classList.add('hidden');
+      }
+
+      if (state.managerSignature) {
+        mgrImg.src = state.managerSignature;
+        mgrImg.classList.remove('hidden');
+      } else {
+        mgrImg.removeAttribute('src');
+        mgrImg.classList.add('hidden');
+      }
+    }
+
+    function renderItems() {
+      const tbody = document.getElementById('itemsBody');
+      tbody.innerHTML = '';
+
+      state.items.forEach((item, idx) => {
+        const qty = parseFloat(item.qty) || 0;
+        const rate = parseFloat(item.rate) || 0;
+        const amount = qty * rate;
+        const vat = item.vatEnabled ? amount * 0.05 : 0;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="text-center font-semibold align-top">
+            <div>${idx + 1}</div>
+            ${state.items.length > 1 ? `<button type="button" data-del="${idx}" class="edit-only mt-1 px-1.5 py-0.5 text-[10px] rounded bg-rose-100 text-rose-700 hover:bg-rose-200">✕</button>` : ''}
+          </td>
+          <td class="align-top">
+            <div class="preview-only bilingual-mixed font-medium">${escapeHtml(item.description)}</div>
+            <input type="text" data-field="description" data-idx="${idx}" class="inv-input bilingual-mixed font-medium" value="${escapeAttr(item.description)}" placeholder="Item description / التفاصيل" />
+          </td>
+          <td class="text-center font-bold tabular-nums align-top">
+            <span class="preview-only">${formatQty(qty)}</span>
+            <input type="number" step="0.01" min="0" data-field="qty" data-idx="${idx}" class="inv-input text-center tabular-nums font-bold" value="${qty}" />
+          </td>
+          <td class="text-center font-bold tabular-nums align-top">
+            <span class="preview-only">${formatOMR(rate)}</span>
+            <input type="number" step="0.001" min="0" data-field="rate" data-idx="${idx}" class="inv-input text-center tabular-nums font-bold" value="${rate}" />
+          </td>
+          <td class="text-right font-bold tabular-nums align-top">
+            <div>${formatOMR(vat)}</div>
+            <label class="edit-only inline-flex items-center gap-1 mt-1 text-[11px] font-normal text-slate-700 cursor-pointer">
+              <input type="checkbox" data-vat="${idx}" ${item.vatEnabled ? 'checked' : ''} />
+              <span>5%</span>
+            </label>
+          </td>
+          <td class="text-right font-bold tabular-nums align-top">${formatOMR(amount)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('input[data-field]').forEach((el) => {
+        el.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          if (field === 'description') {
+            state.items[idx].description = e.target.value;
+          } else {
+            state.items[idx][field] = parseFloat(e.target.value) || 0;
+          }
+          saveCurrentState();
+          recalculate(true);
+        });
+      });
+
+      tbody.querySelectorAll('input[data-vat]').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.vat);
+          state.items[idx].vatEnabled = e.target.checked;
+          saveCurrentState();
+          renderItems();
+          recalculate();
+        });
+      });
+
+      tbody.querySelectorAll('button[data-del]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.del);
+          state.items.splice(idx, 1);
+          saveCurrentState();
+          renderItems();
+          recalculate();
+        });
+      });
+
+      recalculate();
+    }
+
+    function recalculate(skipRowRewrite = false) {
+      let sumQty = 0;
+      let sumVat = 0;
+      let sumAmount = 0;
+
+      const rows = document.querySelectorAll('#itemsBody tr');
+      state.items.forEach((item, idx) => {
+        const qty = parseFloat(item.qty) || 0;
+        const rate = parseFloat(item.rate) || 0;
+        const amount = qty * rate;
+        const vat = item.vatEnabled ? amount * 0.05 : 0;
+
+        sumQty += qty;
+        sumVat += vat;
+        sumAmount += amount;
+
+        if (skipRowRewrite && rows[idx]) {
+          const cells = rows[idx].children;
+          cells[0].firstElementChild.textContent = idx + 1;
+          cells[1].querySelector('.preview-only').textContent = item.description;
+          cells[2].querySelector('.preview-only').textContent = formatQty(qty);
+          cells[3].querySelector('.preview-only').textContent = formatOMR(rate);
+          cells[4].firstElementChild.textContent = formatOMR(vat);
+          cells[5].textContent = formatOMR(amount);
+        }
+      });
+
+      const discount = parseFloat(state.discount) || 0;
+      const paid = parseFloat(state.paid) || 0;
+      const total = Math.max(0, sumAmount + sumVat - discount);
+      const balance = total - paid;
+
+      document.getElementById('sumQty').textContent = formatQty(sumQty);
+      document.getElementById('sumVat').textContent = formatOMR(sumVat);
+      document.getElementById('sumAmount').textContent = formatOMR(sumAmount);
+
+      document.getElementById('grossAmountDisplay').textContent = formatOMR(sumAmount);
+      document.getElementById('vatSummaryDisplay').textContent = formatOMR(sumVat);
+      document.getElementById('discountDisplay').textContent = formatOMR(discount);
+      document.getElementById('totalDisplay').textContent = formatOMR(total);
+      document.getElementById('paidDisplay').textContent = formatOMR(paid);
+      document.getElementById('balanceDisplay').textContent = formatOMR(balance);
+      document.getElementById('totalDueDisplay').textContent = formatOMR(balance);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/"/g, '&quot;');
+    }
+
+    function addItemRow() {
+      state.items.push({
+        id: Date.now(),
+        description: '',
+        qty: 1,
+        rate: 0,
+        vatEnabled: false
+      });
+      saveCurrentState();
+      renderItems();
+      showToast('Item row added');
+    }
+
+    function autoIncrementRefNo() {
+      const current = String(state.refNo || '0').trim();
+      const match = current.match(/(\d+)$/);
+      if (match) {
+        const numStr = match[1];
+        const nextNum = String(Number(numStr) + 1).padStart(numStr.length, '0');
+        state.refNo = current.slice(0, current.length - numStr.length) + nextNum;
+      } else {
+        state.refNo = current + '-1';
+      }
+      document.getElementById('refNoInput').value = state.refNo;
+      document.getElementById('refNoDisplay').textContent = state.refNo;
+      saveCurrentState();
+      showToast(`Ref No updated to ${state.refNo}`);
+    }
+
+    function toggleVatAllRows() {
+      const allEnabled = state.items.every((i) => i.vatEnabled);
+      state.items.forEach((i) => {
+        i.vatEnabled = !allEnabled;
+      });
+      saveCurrentState();
+      renderItems();
+      showToast(!allEnabled ? '5% VAT enabled on all rows' : '5% VAT disabled on all rows');
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function updateSavedCount() {
+      document.getElementById('savedCount').textContent = getHistory().length;
+    }
+
+    function saveToHistory() {
+      const history = getHistory();
+      const totalAmt = state.items.reduce((acc, item) => {
+        const amt = (parseFloat(item.qty) || 0) * (parseFloat(item.rate) || 0);
+        return acc + amt + (item.vatEnabled ? amt * 0.05 : 0);
+      }, 0);
+      const totalDue = Math.max(0, totalAmt - (parseFloat(state.discount) || 0)) - (parseFloat(state.paid) || 0);
+
+      const entry = {
+        savedAt: new Date().toISOString(),
+        refNo: state.refNo,
+        date: state.date,
+        customerName: state.customerName,
+        totalDue: formatOMR(totalDue),
+        data: JSON.parse(JSON.stringify(state))
+      };
+
+      history.unshift(entry);
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history.slice(0, 50)));
+      updateSavedCount();
+      renderHistoryList();
+      showToast(`Saved Ref #${state.refNo}`);
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyList');
+      const history = getHistory();
+      if (!history.length) {
+        container.innerHTML = '<p class="text-sm text-slate-500 text-center py-8">No saved invoices yet.</p>';
+        return;
+      }
+
+      container.innerHTML = history.map((entry, idx) => `
+        <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 bg-white">
+          <div class="min-w-0">
+            <p class="font-bold text-sm text-slate-900 truncate">Ref #${escapeHtml(entry.refNo)} — ${escapeHtml(entry.customerName || 'Customer')}</p>
+            <p class="text-xs text-slate-500">Date: ${escapeHtml(entry.date)} • Due: ${escapeHtml(entry.totalDue)} OMR</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-load="${idx}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold">Load</button>
+            <button type="button" data-rm="${idx}" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-semibold">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('button[data-load]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.load);
+          const item = getHistory()[idx];
+          if (item && item.data) {
+            state = JSON.parse(JSON.stringify(item.data));
+            saveCurrentState();
+            bindStaticInputs();
+            renderItems();
+            closeDrawer();
+            showToast(`Loaded Ref #${state.refNo}`);
+          }
+        });
+      });
+
+      container.querySelectorAll('button[data-rm]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.rm);
+          const historyArr = getHistory();
+          historyArr.splice(idx, 1);
+          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyArr));
+          updateSavedCount();
+          renderHistoryList();
+        });
+      });
+    }
+
+    function shareWhatsApp() {
+      const gross = document.getElementById('grossAmountDisplay').textContent;
+      const vat = document.getElementById('vatSummaryDisplay').textContent;
+      const due = document.getElementById('totalDueDisplay').textContent;
+      const lines = [
+        `*TAX INVOICE - KASR AL FAIROZ SPC*`,
+        `VATIN: ${state.companyVatin}`,
+        `Date: ${state.date} | Ref: ${state.refNo}`,
+        `Customer: ${state.customerName}`,
+        `Items:`,
+        ...state.items.map((it, i) => `${i + 1}. ${it.description} (${formatQty(it.qty)} x ${formatOMR(it.rate)})`),
+        `Gross: ${gross} OMR`,
+        `VAT 5%: ${vat} OMR`,
+        `*Total Due / المبلغ المستحق: ${due} OMR*`
+      ];
+      const url = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify({ current: state, history: getHistory() }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kasr-fairoz-invoice-${state.refNo || 'backup'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded');
+    }
+
+    function openDrawer() {
+      renderHistoryList();
+      const el = document.getElementById('drawerBackdrop');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeDrawer() {
+      const el = document.getElementById('drawerBackdrop');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    /* Signature Modal Logic */
+    function openSignatureModal(role) {
+      activeSigRole = role;
+      document.getElementById('sigModalTitle').textContent =
+        role === 'customer' ? 'Customer Signature' : "Manager's Signature";
+      const modal = document.getElementById('sigModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const canvas = document.getElementById('sigCanvas');
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width));
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const existing = role === 'customer' ? state.customerSignature : state.managerSignature;
+      if (existing) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = existing;
+      }
+    }
+
+    function closeSignatureModal() {
+      const modal = document.getElementById('sigModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeSigRole = null;
+    }
+
+    function clearSignature(role) {
+      if (role === 'customer') state.customerSignature = '';
+      if (role === 'manager') state.managerSignature = '';
+      saveCurrentState();
+      renderSignatures();
+      showToast('Signature cleared');
+    }
+
+    function initSignaturePad() {
+      const canvas = document.getElementById('sigCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+
+      function start(e) {
+        e.preventDefault();
+        isDrawing = true;
+        lastPt = getPos(e);
+      }
+
+      function move(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pt = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(lastPt.x, lastPt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        lastPt = pt;
+      }
+
+      function end() {
+        isDrawing = false;
+        lastPt = null;
+      }
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+
+      document.getElementById('clearSigCanvasBtn').addEventListener('click', () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      });
+
+      document.getElementById('cancelSigBtn').addEventListener('click', closeSignatureModal);
+      document.getElementById('closeSigModalBtn').addEventListener('click', closeSignatureModal);
+
+      document.getElementById('saveSigBtn').addEventListener('click', () => {
+        const dataUrl = canvas.toDataURL('image/png');
+        if (activeSigRole === 'customer') state.customerSignature = dataUrl;
+        if (activeSigRole === 'manager') state.managerSignature = dataUrl;
+        saveCurrentState();
+        renderSignatures();
+        closeSignatureModal();
+        showToast('Signature applied');
+      });
+    }
+
+    function initEvents() {
+      const toggleBtn = document.getElementById('toggleModeBtn');
+      toggleBtn.addEventListener('click', () => {
+        const isEdit = document.body.classList.contains('edit-mode');
+        document.body.classList.toggle('edit-mode', !isEdit);
+        document.body.classList.toggle('preview-mode', isEdit);
+        toggleBtn.textContent = isEdit ? 'Edit Mode' : 'Preview Mode';
+      });
+
+      const doPrint = () => window.print();
+      document.getElementById('printBtn').addEventListener('click', doPrint);
+      document.getElementById('mobPrintBtn').addEventListener('click', doPrint);
+
+      document.getElementById('whatsappBtn').addEventListener('click', shareWhatsApp);
+      document.getElementById('mobWaBtn').addEventListener('click', shareWhatsApp);
+
+      document.getElementById('addRowBtn').addEventListener('click', addItemRow);
+      document.getElementById('inlineAddRowBtn').addEventListener('click', addItemRow);
+      document.getElementById('mobAddBtn').addEventListener('click', addItemRow);
+
+      document.getElementById('autoRefBtn').addEventListener('click', autoIncrementRefNo);
+      document.getElementById('applyVatAllBtn').addEventListener('click', toggleVatAllRows);
+
+      document.getElementById('saveHistoryBtn').addEventListener('click', saveToHistory);
+      document.getElementById('mobSaveBtn').addEventListener('click', saveToHistory);
+
+      document.getElementById('openHistoryBtn').addEventListener('click', openDrawer);
+      document.getElementById('drawerToggleBtn').addEventListener('click', openDrawer);
+      document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+      document.getElementById('drawerBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'drawerBackdrop') closeDrawer();
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed.current) {
+              state = { ...DEFAULT_INVOICE, ...parsed.current };
+              saveCurrentState();
+              bindStaticInputs();
+              renderItems();
+            }
+            if (Array.isArray(parsed.history)) {
+              localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(parsed.history));
+              updateSavedCount();
+              renderHistoryList();
+            }
+            showToast('JSON backup imported');
+          } catch {
+            showToast('Invalid JSON file');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('clearAllHistoryBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY_HISTORY);
+        updateSavedCount();
+        renderHistoryList();
+        showToast('History cleared');
+      });
+
+      document.getElementById('resetSampleBtn').addEventListener('click', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_INVOICE));
+        saveCurrentState();
+        bindStaticInputs();
+        renderItems();
+        showToast('Reset to sample invoice');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindStaticInputs();
+      renderItems();
+      updateSavedCount();
+      initSignaturePad();
+      initEvents();
+    });
+  </script>
+</body>
+</html>
